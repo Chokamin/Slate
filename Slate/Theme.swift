@@ -101,7 +101,7 @@ struct DarkThemeColors: ThemeColors {
     
     // 输入框
     var inputBackground: Color { Color(white: 0.08) }
-    var inputBorder: Color { Color(white: 0.2) }
+    var inputBorder: Color { Color(white: 0.35) }
     var inputFocusBorder: Color { Color(red: 38/255.0, green: 131/255.0, blue: 222/255.0) }
     
     // 按钮

@@ -10,7 +10,7 @@ import AppKit
 
 struct AppSettingsView: View {
     @ObservedObject var templateManager: TemplateManager
-    @AppStorage("appearance") private var appearance: String = "system"
+    @AppStorage("appearance") private var appearance: String = "light"
     @Environment(\.colorScheme) private var systemColorScheme
     @State private var currentTheme: ThemeColors
     @State private var refreshID: UUID = UUID()
@@ -19,7 +19,12 @@ struct AppSettingsView: View {
     init(templateManager: TemplateManager) {
         self.templateManager = templateManager
         // 初始化时根据当前设置计算主题
-        let initialAppearance = UserDefaults.standard.string(forKey: "appearance") ?? "system"
+        var initialAppearance = UserDefaults.standard.string(forKey: "appearance") ?? "light"
+        // 如果之前是 "system"，改为 "light"
+        if initialAppearance == "system" {
+            initialAppearance = "light"
+            UserDefaults.standard.set("light", forKey: "appearance")
+        }
         let initialColorScheme: ColorScheme = {
             switch initialAppearance {
             case "light":
@@ -27,7 +32,6 @@ struct AppSettingsView: View {
             case "dark":
                 return .dark
             default:
-                // 对于系统模式，暂时使用浅色，会在 onAppear 中更新
                 return .light
             }
         }()
@@ -115,7 +119,7 @@ struct AppSettingsView: View {
             case "dark":
                 return .dark
             default:
-                return systemColorScheme
+                return .light
             }
         }()
         currentTheme = Theme.colors(for: effectiveColorScheme)
@@ -128,10 +132,8 @@ struct AppSettingsView: View {
                 window.appearance = NSAppearance(named: .aqua)
             case "dark":
                 window.appearance = NSAppearance(named: .darkAqua)
-            case "system":
-                window.appearance = nil // 使用系统默认
             default:
-                window.appearance = nil
+                window.appearance = NSAppearance(named: .aqua)
             }
         }
     }
@@ -183,7 +185,6 @@ struct AppearanceSection: View {
                 
                 Spacer()
                 Menu {
-                    Button("使用系统设置") { setAppearance("system") }
                     Button("浅色模式") { setAppearance("light") }
                     Button("深色模式") { setAppearance("dark") }
                 } label: {
@@ -222,10 +223,12 @@ struct AppearanceSection: View {
                 window.appearance = NSAppearance(named: .darkAqua)
             }
         default:
-            if let window = NSApplication.shared.windows.first {
-                window.appearance = nil
+            withAnimation(.none) {
+                currentTheme = Theme.colors(for: .light)
             }
-            updateTheme()
+            if let window = NSApplication.shared.windows.first {
+                window.appearance = NSAppearance(named: .aqua)
+            }
         }
         appearance = value
         refreshID = UUID()
@@ -242,7 +245,7 @@ struct AppearanceSection: View {
         case "dark":
             return "深色模式"
         default:
-            return "使用系统设置"
+            return "浅色模式"
         }
     }
 }
