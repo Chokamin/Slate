@@ -11,10 +11,10 @@
 ### 2026-07-31 — Install the final icon and package OneStep 1.0
 
 - User request: Repackage the app with the approved text-free icon and update GitHub.
-- What changed: Installed the archival-box master across all ten AppIcon sizes; added release-artifact ignore rules; produced a universal `OneStep.app` from the Release archive; created `dist/OneStep-1.0-macOS-universal.dmg` and `.zip`.
+- What changed: Installed the archival-box master across all ten AppIcon sizes; added release-artifact ignore rules; produced a universal `OneStep.app` from the Release archive; created `dist/OneStep-1.0-macOS-universal.dmg` and `.zip`; pushed commit `fa124b8` to `origin/main`; refreshed GitHub CLI authentication and created prerelease `v1.0.0` with the DMG, ZIP, and checksum file.
 - Key files touched: `.gitignore`, `Design/OneStep-AppIcon-Retro.png`, all ten PNGs in `Slate/Assets.xcassets/AppIcon.appiconset/`, and the existing UI/branding changes included in the same release change set.
-- Verification: All icon dimensions and alpha channels passed; Release archive succeeded for arm64 and x86_64; `codesign --verify --deep --strict` passed; Developer ID timestamp and Hardened Runtime were confirmed; DMG mounted read-only with the expected app and Applications link; ZIP integrity passed; SHA-256 checksums were generated.
-- Remaining: The packages are signed but not notarized because no `notarytool` keychain profile is stored; Gatekeeper reports `Unnotarized Developer ID`. Git push credentials work, but the invalid GitHub CLI token must be refreshed before binary assets can be attached to a GitHub Release.
+- Verification: All icon dimensions and alpha channels passed; Release archive succeeded for arm64 and x86_64; `codesign --verify --deep --strict` passed; Developer ID timestamp and Hardened Runtime were confirmed; DMG mounted read-only with the expected app and Applications link; ZIP integrity passed; SHA-256 checksums were generated; GitHub confirmed all three release assets as uploaded with matching digests and tag `v1.0.0` points to `fa124b8`.
+- Remaining: The packages are signed but not notarized because no `notarytool` keychain profile is stored; Gatekeeper reports `Unnotarized Developer ID`. The GitHub release is intentionally a prerelease until notarization and stapling are completed.
 
 ### 2026-07-31 — Remove the numeral from the retro icon candidate
 
