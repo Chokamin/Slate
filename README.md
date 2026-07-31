@@ -27,7 +27,7 @@
 - `OneStep-1.0-macOS-universal.dmg`：推荐安装方式
 - `OneStep-1.0-macOS-universal.zip`：解压后直接使用
 
-当前 `v1.0.0` 为预发布版本。应用已经 Developer ID 签名，但尚未完成 Apple 公证；如果 macOS 阻止首次启动，可右键点击应用并选择“打开”。
+`v1.0.0` 已完成 Developer ID 签名、Apple 公证和票据装订，可通过 macOS Gatekeeper 正常验证。
 
 ## 使用方法
 
