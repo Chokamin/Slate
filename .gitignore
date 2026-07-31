@@ -2,3 +2,10 @@
 DerivedData/
 dist/
 *.xcarchive
+
+# Local project continuity and planning files
+CLAUDE.md
+DECISIONS.md
+HANDOFF.md
+PROJECT_MEMORY.md
+Slate_PRD.md
