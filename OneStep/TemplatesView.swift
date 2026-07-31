@@ -1,6 +1,6 @@
 //
 //  TemplatesView.swift
-//  Slate
+//  OneStep
 //
 //  Created by Chokamin on 2025/11/30.
 //
@@ -423,7 +423,7 @@ struct TemplatesView: View {
         
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
-        panel.nameFieldStringValue = "Slate_\(template.name).json"
+        panel.nameFieldStringValue = "OneStep_\(template.name).json"
         panel.title = "导出模板"
         panel.message = "选择保存位置"
         

@@ -1,6 +1,6 @@
 //
 //  MainView.swift
-//  Slate
+//  OneStep
 //
 //  Created by Chokamin on 2025/11/30.
 //
@@ -89,7 +89,7 @@ struct MainView: View {
                 VStack(alignment: .leading, spacing: 32) {
                     // 标题 - Notion 风格
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Slate")
+                        Text("OneStep")
                             .font(.system(size: 40, weight: .bold, design: .rounded))
                             .foregroundStyle(.primary)
                         
@@ -401,12 +401,12 @@ struct MainView: View {
                 // 检查父目录是否存在且可写
                 let parentURL = projectURL.deletingLastPathComponent()
                 if !FileManager.default.fileExists(atPath: parentURL.path) {
-                    throw NSError(domain: "SlateError", code: 1, userInfo: [NSLocalizedDescriptionKey: "父目录不存在"])
+                    throw NSError(domain: "OneStepError", code: 1, userInfo: [NSLocalizedDescriptionKey: "父目录不存在"])
                 }
                 
                 // 检查是否有写入权限
                 if !FileManager.default.isWritableFile(atPath: parentURL.path) {
-                    throw NSError(domain: "SlateError", code: 2, userInfo: [NSLocalizedDescriptionKey: "没有写入权限，请重新选择文件夹"])
+                    throw NSError(domain: "OneStepError", code: 2, userInfo: [NSLocalizedDescriptionKey: "没有写入权限，请重新选择文件夹"])
                 }
                 
                 // 创建根目录
@@ -821,4 +821,3 @@ struct VisualEffectView: NSViewRepresentable {
         nsView.blendingMode = blendingMode
     }
 }
-

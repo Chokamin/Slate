@@ -1,6 +1,6 @@
 //
-//  SlateApp.swift
-//  Slate
+//  OneStepApp.swift
+//  OneStep
 //
 //  Created by Chokamin on 2025/11/30.
 //
@@ -8,7 +8,7 @@
 import SwiftUI
 
 @main
-struct SlateApp: App {
+struct OneStepApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

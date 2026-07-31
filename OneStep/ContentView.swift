@@ -1,6 +1,6 @@
 //
 //  ContentView.swift
-//  Slate
+//  OneStep
 //
 //  Created by Chokamin on 2025/11/30.
 //

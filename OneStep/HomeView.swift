@@ -1,6 +1,6 @@
 //
 //  HomeView.swift
-//  Slate
+//  OneStep
 //
 //  Created by Chokamin on 2025/11/30.
 //
@@ -521,7 +521,7 @@ struct HomeView: View {
                 
                 // 验证文件夹是否成功创建
                 guard FileManager.default.fileExists(atPath: projectURL.path) else {
-                    throw NSError(domain: "SlateError", code: 1, userInfo: [NSLocalizedDescriptionKey: "无法创建项目文件夹"])
+                    throw NSError(domain: "OneStepError", code: 1, userInfo: [NSLocalizedDescriptionKey: "无法创建项目文件夹"])
                 }
                 
                 // 创建文件夹结构（跳过根节点，直接创建子节点）

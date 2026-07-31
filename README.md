@@ -62,17 +62,17 @@ OneStep 不依赖服务器。模板、最近使用的模板、保存路径和安
 使用 Xcode 打开：
 
 ```bash
-open Slate.xcodeproj
+open OneStep.xcodeproj
 ```
 
 命令行构建：
 
 ```bash
 xcodebuild \
-  -project Slate.xcodeproj \
-  -scheme Slate \
+  -project OneStep.xcodeproj \
+  -scheme OneStep \
   -configuration Debug \
-  -derivedDataPath /tmp/SlateDerivedData \
+  -derivedDataPath /tmp/OneStepDerivedData \
   CODE_SIGNING_ALLOWED=NO \
   build
 ```

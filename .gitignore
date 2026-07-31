@@ -2,6 +2,7 @@
 DerivedData/
 dist/
 *.xcarchive
+xcuserdata/
 
 # Local project continuity and planning files
 CLAUDE.md
