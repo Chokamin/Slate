@@ -28,33 +28,39 @@ struct ContentView: View {
         }()
         let theme = Theme.colors(for: effectiveColorScheme)
         
-        HStack(spacing: 0) {
-            // 侧边栏
-            SidebarView(selectedSection: $selectedSection, theme: theme)
-            
-            // 内容区域
-            Group {
-                switch selectedSection {
-                case .home:
-                    HomeView(
-                        templateManager: templateManager,
-                        theme: theme,
-                        selectedSection: $selectedSection
-                    )
-                case .templates:
-                    TemplatesView(templateManager: templateManager, theme: theme)
-                case .settings:
-                    AppSettingsView(templateManager: templateManager)
+        ZStack {
+            theme.shellBackground
+                .ignoresSafeArea()
+
+            HStack(spacing: 0) {
+                SidebarView(selectedSection: $selectedSection, theme: theme)
+
+                Group {
+                    switch selectedSection {
+                    case .home:
+                        HomeView(
+                            templateManager: templateManager,
+                            theme: theme,
+                            selectedSection: $selectedSection
+                        )
+                    case .templates:
+                        TemplatesView(templateManager: templateManager, theme: theme)
+                    case .settings:
+                        AppSettingsView(templateManager: templateManager, theme: theme)
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(theme.background)
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .padding(.vertical, 10)
+                .padding(.trailing, 10)
             }
-            .frame(maxWidth: .infinity)
+            .background(theme.shellBackground)
         }
         .preferredColorScheme(effectiveColorScheme)
-        .frame(idealWidth: 1000, idealHeight: 700)
-        .frame(minWidth: 800, minHeight: 500)
-        .background {
-            theme.background
-        }
+        .frame(idealWidth: 1120, idealHeight: 740)
+        .frame(minWidth: 980, minHeight: 640)
+        .background(theme.shellBackground)
         .ignoresSafeArea(.all, edges: .top)
         .onChange(of: appearance) { oldValue, newValue in
             // 当外观设置改变时，立即应用窗口外观

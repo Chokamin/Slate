@@ -26,41 +26,45 @@ struct TemplatesView: View {
     @StateObject private var dragState = DragState()
     
     var body: some View {
-        GeometryReader { geometry in
-            let horizontalPadding = responsivePadding(for: geometry.size.width)
-            
-            ZStack {
-                // 背景
-                theme.background
-                    .ignoresSafeArea()
-                
-                // 主内容区域 - 圆角矩形容器，填满整个区域
-                HStack(spacing: 0) {
-                    // 左侧栏：模板列表
-                    templateListSidebar
-                        .frame(width: 280)
-                    
-                    // 分隔线
-                    Rectangle()
-                        .fill(theme.divider)
-                        .frame(width: 1)
-                    
-                    // 右侧栏：结构编辑器
-                    structureEditor
-                        .frame(maxWidth: .infinity)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(theme.cardBackground)
-                        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 2)
-                }
-                .padding(.top, 40)
-                .padding(.leading, horizontalPadding)
-                .padding(.trailing, horizontalPadding)
-                .padding(.bottom, 24)
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("BLUEPRINTS")
+                    .font(.system(size: 10, weight: .black, design: .rounded))
+                    .foregroundStyle(theme.accentCoral)
+
+                Text("模板工作台")
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .foregroundStyle(theme.primaryText)
+
+                Text("组织、导入并调整每一种项目目录结构。")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(theme.secondaryText)
             }
+
+            HStack(spacing: 0) {
+                templateListSidebar
+                    .frame(width: 250)
+
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(width: 1)
+
+                structureEditor
+                    .frame(maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                    .fill(theme.cardBackground)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .stroke(theme.border, lineWidth: 1.5)
+                    }
+                }
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
+        .padding(28)
+        .background(theme.background)
         .onAppear {
             if selectedTemplateId == nil, let firstTemplate = templateManager.templates.first {
                 selectedTemplateId = firstTemplate.id
@@ -125,8 +129,8 @@ struct TemplatesView: View {
             // 标题区域 - Notion 风格
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
-                    Text("模板")
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    Text("模板库")
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
                         .foregroundStyle(theme.primaryText)
                     
                     Spacer()
@@ -165,7 +169,9 @@ struct TemplatesView: View {
             .padding(.vertical, 20)
             
             // 分隔线
-            Divider()
+            Rectangle()
+                .fill(theme.divider)
+                .frame(height: 1)
             
             // 模板列表
             ScrollView(.vertical, showsIndicators: false) {
@@ -208,7 +214,7 @@ struct TemplatesView: View {
                         }
                     ))
                     .textFieldStyle(.plain)
-                    .font(.system(size: 24, weight: .bold, design: .rounded))
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
                     .foregroundStyle(theme.primaryText)
                     .focused($isTemplateNameFocused)
                     .padding(.horizontal, 12)
@@ -233,7 +239,9 @@ struct TemplatesView: View {
                 .padding(.bottom, 24)
                 
                 // 分隔线
-                Divider()
+                Rectangle()
+                    .fill(theme.divider)
+                    .frame(height: 1)
                     .padding(.leading, 40)
                     .padding(.trailing, 40)
                 
@@ -468,11 +476,4 @@ struct TemplatesView: View {
         }
     }
     
-    private func responsivePadding(for width: CGFloat) -> CGFloat {
-        let targetWidth: CGFloat = 1040
-        let minPadding: CGFloat = 12
-        let extra = (width - targetWidth) / 2
-        return max(minPadding, extra)
-    }
 }
-

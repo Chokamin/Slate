@@ -15,7 +15,7 @@ struct SlateApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
-        .defaultSize(width: 600, height: 500)
+        .defaultSize(width: 1120, height: 740)
         .commands {
             CommandGroup(replacing: .newItem) { }
         }

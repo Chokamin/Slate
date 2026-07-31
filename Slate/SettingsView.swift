@@ -522,11 +522,11 @@ struct ImportExportButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(theme.secondaryText)
-                .frame(width: 24, height: 24)
+                .frame(width: 36, height: 36)
                 .background {
-                    RoundedRectangle(cornerRadius: 4)
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .fill(isHovered ? theme.iconHoverBackground : Color.clear)
                 }
         }
@@ -570,17 +570,17 @@ struct TemplateRow: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(theme.secondaryText.opacity(0.6))
-                        .frame(width: 18, height: 18)
+                        .frame(width: 28, height: 28)
                 }
                 .buttonStyle(.plain)
                 .pointerCursor()
                 .transition(.opacity)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+        .frame(height: 40)
         .background {
-            RoundedRectangle(cornerRadius: 3)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(isSelected ? theme.selectedBackground : (isHovered ? theme.hoverBackground : Color.clear))
         }
         .contentShape(Rectangle())
@@ -1004,4 +1004,3 @@ struct FolderNodeView: View {
         }
     }
 }
-

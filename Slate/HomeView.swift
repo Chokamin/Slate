@@ -7,13 +7,12 @@
 
 import SwiftUI
 import AppKit
-import UniformTypeIdentifiers
 
 struct HomeView: View {
     @ObservedObject var templateManager: TemplateManager
     let theme: ThemeColors
     @Binding var selectedSection: SidebarSection
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var projectName: String = ""
     @State private var selectedPath: String = ""
     @State private var selectedTemplateId: UUID?
@@ -21,277 +20,389 @@ struct HomeView: View {
     @State private var showSuccess: Bool = false
     @State private var errorMessage: String = ""
     @State private var showError: Bool = false
+    @State private var isTemplatePickerPresented: Bool = false
+    @State private var hoveredTemplateId: UUID?
     @FocusState private var isProjectNameFocused: Bool
-    @State private var isFolderButtonHovered: Bool = false
-    @State private var isAddTemplateHovered: Bool = false
-    
-    private var arrowColor: Color {
-        colorScheme == .dark ? Color.white.opacity(0.85) : Color(red: 0.4, green: 0.4, blue: 0.45)
-    }
-    
-    private var menuAppearanceID: String {
-        colorScheme == .dark ? "homeMenuDark" : "homeMenuLight"
+
+    private var canGenerate: Bool {
+        !isGenerating
+            && !projectName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !selectedPath.isEmpty
+            && selectedTemplateId != nil
     }
     
     var body: some View {
-        GeometryReader { geometry in
-            let horizontalPadding = responsivePadding(for: geometry.size.width)
-            
-            ZStack {
-                // 背景
-                theme.background
-                    .ignoresSafeArea()
-                
-                // 主内容区域 - 圆角矩形容器，填满整个区域
-                VStack(alignment: .leading, spacing: 32) {
-                    // 标题 - Notion 风格
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Slate")
-                            .font(.system(size: 40, weight: .bold, design: .rounded))
-                            .foregroundStyle(theme.primaryText)
-                        
-                        Text("快速创建项目文件夹结构")
-                            .font(.system(size: 15, weight: .regular, design: .rounded))
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 24) {
+                pageHeader
+                creationPanel
+            }
+            .padding(.horizontal, 34)
+            .padding(.vertical, 30)
+            .frame(maxWidth: 900)
+            .frame(maxWidth: .infinity, alignment: .top)
+        }
+        .background(theme.background)
+        .alert("错误", isPresented: $showError) {
+            Button("确定", role: .cancel) { }
+        } message: {
+            Text(errorMessage)
+        }
+        .onAppear {
+            DispatchQueue.main.async {
+                setupInitialState()
+                if projectName.isEmpty {
+                    let dateFormatter = DateFormatter()
+                    dateFormatter.dateFormat = "yyyy-MM-dd_"
+                    projectName = dateFormatter.string(from: Date())
+                }
+            }
+        }
+    }
+
+    private var pageHeader: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 4) {
+                Text("ONESTEP")
+                    .fontWeight(.black)
+                    .foregroundStyle(theme.accentCoral)
+                Text("/ 新建项目")
+                    .foregroundStyle(theme.secondaryText)
+            }
+            .font(.system(size: 11, weight: .semibold, design: .rounded))
+
+            Text("让项目从正确的结构开始")
+                .font(.system(size: 28, weight: .bold, design: .rounded))
+                .foregroundStyle(theme.primaryText)
+
+            Text("一步创建项目目录，按模板生成完整结构。")
+                .font(.system(size: 13, weight: .medium, design: .rounded))
+                .foregroundStyle(theme.secondaryText)
+        }
+    }
+
+    private var creationPanel: some View {
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("项目设置")
+                        .font(.system(size: 18, weight: .bold, design: .rounded))
+                        .foregroundStyle(theme.primaryText)
+                    Text("完成以下三项设置即可创建项目。")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundStyle(theme.secondaryText)
+                }
+
+                settingDivider
+
+                settingRow(
+                    icon: "textformat",
+                    tint: theme.accentYellow,
+                    title: "项目名称",
+                    description: "将作为项目根目录名称"
+                ) {
+                    TextField("例如：2026 品牌短片", text: $projectName)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .foregroundStyle(theme.primaryText)
+                        .focused($isProjectNameFocused)
+                        .padding(.horizontal, 14)
+                        .frame(height: 44)
+                        .background {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(theme.inputBackground)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(
+                                            isProjectNameFocused ? theme.inputFocusBorder : theme.inputBorder,
+                                            lineWidth: isProjectNameFocused ? 2 : 1.2
+                                        )
+                                }
+                        }
+                        .accessibilityLabel("项目名称")
+                }
+
+                settingDivider
+
+                settingRow(
+                    icon: "folder.fill",
+                    tint: theme.accentCoral,
+                    title: "保存位置",
+                    description: "选择新项目的上级文件夹"
+                ) {
+                    Button(action: selectFolder) {
+                        HStack(spacing: 10) {
+                            Text(selectedPath.isEmpty ? "选择项目保存位置" : selectedPath)
+                                .font(.system(size: 13, weight: .medium, design: .rounded))
+                                .foregroundStyle(selectedPath.isEmpty ? theme.secondaryText : theme.primaryText)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+
+                            Spacer(minLength: 8)
+
+                            Image(systemName: "arrow.up.right")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(theme.accentCoral)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 44)
+                        .background {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(theme.inputBackground)
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .stroke(theme.inputBorder, lineWidth: 1.2)
+                                }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .pointerCursor()
+                    .accessibilityHint("打开文件夹选择器")
+                }
+
+                settingDivider
+
+                settingRow(
+                    icon: "square.stack.3d.up.fill",
+                    tint: theme.accentLavender,
+                    title: "项目模板",
+                    description: "决定要生成的目录结构"
+                ) {
+                    VStack(alignment: .leading, spacing: 9) {
+                        templatePickerButton
+
+                        if let template = selectedTemplate {
+                            HStack(spacing: 6) {
+                                Text("\(template.structure.children.count) 个顶层目录")
+                                Circle().frame(width: 3, height: 3)
+                                Text("共 \(totalFolderCount(in: template.structure)) 个目录")
+                            }
+                            .font(.system(size: 10, weight: .semibold, design: .rounded))
                             .foregroundStyle(theme.secondaryText)
-                    }
-                    
-                    // 表单区域
-                    VStack(alignment: .leading, spacing: 24) {
-                        // 项目名称输入框 - Notion 风格
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("项目名称")
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .foregroundStyle(theme.secondaryText)
-                                .textCase(.uppercase)
-                                .tracking(0.5)
-                            
-                            TextField("输入项目名称", text: $projectName)
-                                .textFieldStyle(.plain)
-                                .font(.system(size: 14, weight: .regular, design: .rounded))
-                                .foregroundStyle(theme.primaryText)
-                                .focused($isProjectNameFocused)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 8)
-                                .background {
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .fill(theme.inputBackground)
-                                        .overlay {
-                                            RoundedRectangle(cornerRadius: 8)
-                                                .stroke(
-                                                    isProjectNameFocused 
-                                                        ? theme.inputFocusBorder
-                                                        : theme.inputBorder,
-                                                    lineWidth: isProjectNameFocused ? 2 : 1
-                                                )
-                                        }
-                                }
-                        }
-                        
-                        // 路径选择器 - Notion 风格
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("保存路径")
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .foregroundStyle(theme.secondaryText)
-                                .textCase(.uppercase)
-                                .tracking(0.5)
-                            
-                            HStack(spacing: 8) {
-                                Text(selectedPath.isEmpty ? "未选择路径" : selectedPath)
-                                    .font(.system(size: 14, weight: .regular, design: .rounded))
-                                    .foregroundStyle(selectedPath.isEmpty ? theme.secondaryText : theme.primaryText)
-                                    .lineLimit(1)
-                                    .truncationMode(.middle)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                
-                                // 选择文件夹按钮 - Notion 风格
-                                Button(action: { selectFolder() }) {
-                                    Image(systemName: "folder.fill")
-                                        .font(.system(size: 13, weight: .medium))
-                                        .foregroundStyle(theme.secondaryText)
-                                        .frame(width: 24, height: 24)
-                                        .background {
-                                            RoundedRectangle(cornerRadius: 3)
-                                                .fill(isFolderButtonHovered ? theme.iconHoverBackground : Color.clear)
-                                        }
-                                }
-                                .buttonStyle(.plain)
-                                .help("选择文件夹")
-                                .pointerCursor()
-                                .onHover { hovering in
-                                    isFolderButtonHovered = hovering
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background {
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(theme.inputBackground)
-                                    .overlay {
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(theme.inputBorder, lineWidth: 1)
-                                    }
-                            }
-                        }
-                        
-                        // 模板选择器 - Notion 风格
-                        HStack(alignment: .bottom, spacing: 12) {
-                            Text("项目模板")
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .foregroundStyle(theme.secondaryText)
-                                .textCase(.uppercase)
-                                .tracking(0.5)
-                                .frame(width: 80, alignment: .leading)
-                                .padding(.bottom, 6)
-                            
-                            if !templateManager.templates.isEmpty {
-                                Menu {
-                                    ForEach(templateManager.templates) { template in
-                                        Button(action: {
-                                            selectedTemplateId = template.id
-                                        }) {
-                                            HStack {
-                                                Text(template.name)
-                                                    .foregroundStyle(theme.primaryText)
-                                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                                
-                                                Spacer()
-                                                
-                                                if selectedTemplateId == template.id {
-                                                    Image(systemName: "checkmark")
-                                                        .font(.system(size: 12, weight: .medium))
-                                                        .foregroundStyle(theme.primaryText)
-                                                }
-                                            }
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                } label: {
-                                    HStack(spacing: 8) {
-                                        Text(selectedTemplate?.name ?? "选择模板")
-                                            .font(.system(size: 14, weight: .regular, design: .rounded))
-                                            .foregroundStyle(theme.primaryText)
-                                        
-                                        Spacer()
-                                        
-                                        Image(systemName: "chevron.down")
-                                            .font(.system(size: 11, weight: .medium))
-                                            .foregroundStyle(arrowColor)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background {
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .fill(theme.inputBackground)
-                                            .overlay {
-                                                RoundedRectangle(cornerRadius: 8)
-                                                    .stroke(theme.inputBorder, lineWidth: 1)
-                                            }
-                                    }
-                                }
-                                .buttonStyle(.plain)
-                                .menuStyle(.borderlessButton)
-                                .menuIndicator(.hidden)
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                                .id(menuAppearanceID)
-                                .pointerCursor()
-                            } else {
-                                Button(action: {
-                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                                        selectedSection = .templates
-                                    }
-                                }) {
-                                    Text("新增模板")
-                                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                                        .foregroundStyle(theme.primaryText)
-                                        .padding(.horizontal, 16)
-                                        .padding(.vertical, 8)
-                                }
-                                .background {
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .fill(isAddTemplateHovered ? theme.iconHoverBackground : theme.inputBackground)
-                                        .overlay {
-                                            RoundedRectangle(cornerRadius: 8)
-                                                .stroke(theme.inputBorder, lineWidth: 1)
-                                        }
-                                }
-                                .buttonStyle(.plain)
-                                .pointerCursor()
-                                .onHover { hovering in
-                                    isAddTemplateHovered = hovering
-                                }
-                                .frame(maxWidth: .infinity, alignment: .trailing)
-                            }
-                        }
-                        
-                        // 生成按钮 - Notion 风格
-                        HStack {
-                            Spacer()
-                            Button(action: generateFolders) {
-                                HStack(spacing: 8) {
-                                    if isGenerating {
-                                        ProgressView()
-                                            .scaleEffect(0.7)
-                                            .progressViewStyle(.circular)
-                                            .tint(.white)
-                                    } else if showSuccess {
-                                        Image(systemName: "checkmark")
-                                            .font(.system(size: 14, weight: .semibold))
-                                    } else {
-                                        Image(systemName: "sparkles")
-                                            .font(.system(size: 14, weight: .semibold))
-                                    }
-                                    
-                                    Text(isGenerating ? "生成中..." : showSuccess ? "生成成功" : "生成文件夹结构")
-                                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                                }
-                                .foregroundStyle(theme.buttonText)
-                                .padding(.horizontal, 24)
-                                .padding(.vertical, 8)
-                                .background {
-                                    RoundedRectangle(cornerRadius: 8)
-                                        .fill(theme.buttonBackground)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            .pointerCursor()
-                            .disabled(isGenerating || projectName.isEmpty || selectedPath.isEmpty || selectedTemplateId == nil)
-                            .opacity((isGenerating || projectName.isEmpty || selectedPath.isEmpty || selectedTemplateId == nil) ? 0.5 : 1.0)
-                            Spacer()
-                        }
-                    }
-                }
-                .frame(maxWidth: 500)
-                .padding(.leading, 80)
-                .padding(.trailing, 48)
-                .padding(.vertical, 60)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background {
-                    RoundedRectangle(cornerRadius: 16)
-                        .fill(theme.cardBackground)
-                        .shadow(color: Color.black.opacity(0.05), radius: 10, x: 0, y: 2)
-                }
-                .padding(.top, 40)
-                .padding(.leading, horizontalPadding)
-                .padding(.trailing, horizontalPadding)
-                .padding(.bottom, 24)
-                .alert("错误", isPresented: $showError) {
-                    Button("确定", role: .cancel) { }
-                } message: {
-                    Text(errorMessage)
-                }
-                .onAppear {
-                    DispatchQueue.main.async {
-                        setupInitialState()
-                        if projectName.isEmpty {
-                            let dateFormatter = DateFormatter()
-                            dateFormatter.dateFormat = "yyyy-MM-dd_"
-                            projectName = dateFormatter.string(from: Date())
                         }
                     }
                 }
             }
+            .padding(24)
+
+            settingDivider
+
+            HStack(spacing: 12) {
+                Button {
+                    withAnimation(reduceMotion ? nil : .spring(response: 0.28, dampingFraction: 0.82)) {
+                        selectedSection = .templates
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "slider.horizontal.3")
+                        Text(templateManager.templates.isEmpty ? "新建模板" : "管理模板")
+                        Text("\(templateManager.templates.count)")
+                            .opacity(0.52)
+                    }
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(theme.primaryText)
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    .background {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(theme.inputBorder, lineWidth: 1.2)
+                    }
+                }
+                .buttonStyle(.plain)
+                .pointerCursor()
+
+                Spacer()
+
+                generateButton
+                    .frame(width: 240)
+            }
+            .padding(18)
+            .background(theme.background.opacity(0.7))
         }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(theme.cardBackground)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(theme.border, lineWidth: 1.5)
+                }
+        }
+    }
+
+    private var templatePickerButton: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.24, dampingFraction: 0.86)) {
+                isTemplatePickerPresented.toggle()
+            }
+        } label: {
+            HStack(spacing: 8) {
+                Text(selectedTemplate?.name ?? "选择模板")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(theme.primaryText)
+                    .lineLimit(1)
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundStyle(theme.secondaryText)
+                    .rotationEffect(.degrees(isTemplatePickerPresented ? 180 : 0))
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .background {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(theme.inputBackground)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(theme.inputBorder, lineWidth: 1.2)
+                    }
+            }
+        }
+        .buttonStyle(.plain)
+        .pointerCursor()
+        .accessibilityLabel("项目模板")
+        .accessibilityValue(selectedTemplate?.name ?? "未选择")
+        .accessibilityHint("打开模板选择菜单")
+        .popover(isPresented: $isTemplatePickerPresented, arrowEdge: .top) {
+            templatePickerPopover
+        }
+    }
+
+    private func settingRow<Content: View>(
+        icon: String,
+        tint: Color,
+        title: String,
+        description: String,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        HStack(alignment: .top, spacing: 15) {
+            Image(systemName: icon)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Color(red: 40/255.0, green: 40/255.0, blue: 36/255.0))
+                .frame(width: 40, height: 40)
+                .background {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(tint)
+                }
+
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundStyle(theme.primaryText)
+                    Text(description)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(theme.secondaryText)
+                }
+
+                content()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var settingDivider: some View {
+        Rectangle()
+            .fill(theme.divider)
+            .frame(height: 1)
+    }
+
+    private var generateButton: some View {
+        Button(action: generateFolders) {
+            HStack(spacing: 9) {
+                if isGenerating {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(.white)
+                } else {
+                    Image(systemName: showSuccess ? "checkmark" : "sparkles")
+                        .font(.system(size: 13, weight: .bold))
+                }
+
+                Text(isGenerating ? "生成中…" : showSuccess ? "生成成功" : "生成文件夹结构")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+            }
+            .foregroundStyle(canGenerate || showSuccess ? Color.white : theme.secondaryText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
+            .background {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(canGenerate || showSuccess ? theme.accentCoral : theme.divider.opacity(0.78))
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(!canGenerate)
+        .pointerCursor()
+        .accessibilityHint("根据当前项目名称、保存位置和模板创建文件夹")
+    }
+
+    private var templatePickerPopover: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("选择项目模板")
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundStyle(theme.secondaryText)
+                .padding(.horizontal, 8)
+                .padding(.top, 3)
+
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 4) {
+                    ForEach(templateManager.templates) { template in
+                        let isSelected = selectedTemplateId == template.id
+                        let isHovered = hoveredTemplateId == template.id
+
+                        Button {
+                            selectedTemplateId = template.id
+                            isTemplatePickerPresented = false
+                        } label: {
+                            HStack(spacing: 9) {
+                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundStyle(isSelected ? Color.white : theme.accentCoral)
+
+                                Text(template.name)
+                                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                                    .lineLimit(1)
+
+                                Spacer(minLength: 8)
+
+                                Text("\(totalFolderCount(in: template.structure))")
+                                    .font(.system(size: 10, weight: .bold, design: .rounded))
+                                    .opacity(0.62)
+                            }
+                            .foregroundStyle(isSelected ? Color.white : theme.primaryText)
+                            .padding(.horizontal, 10)
+                            .frame(height: 38)
+                            .background {
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .fill(
+                                        isSelected
+                                            ? theme.accentCoral
+                                            : (isHovered ? theme.accentLavender.opacity(0.42) : Color.clear)
+                                    )
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .pointerCursor()
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .onHover { hovering in
+                            hoveredTemplateId = hovering ? template.id : nil
+                        }
+                    }
+                }
+            }
+            .frame(maxHeight: 210)
+        }
+        .padding(8)
+        .frame(width: 240)
+        .background(theme.cardBackground)
+        .presentationBackground(theme.cardBackground)
+        .onDisappear {
+            hoveredTemplateId = nil
+        }
+    }
+
+    private func totalFolderCount(in node: FolderNode) -> Int {
+        node.children.count + node.children.reduce(0) { $0 + totalFolderCount(in: $1) }
     }
     
     // 计算属性：当前选中的模板
@@ -453,11 +564,4 @@ struct HomeView: View {
         }
     }
     
-    private func responsivePadding(for width: CGFloat) -> CGFloat {
-        let targetWidth: CGFloat = 960
-        let minPadding: CGFloat = 12
-        let extra = (width - targetWidth) / 2
-        return max(minPadding, extra)
-    }
 }
-
